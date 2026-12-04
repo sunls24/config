@@ -5,4 +5,4 @@
 [ "$ACTION" = "ifup" ] || exit 0
 [ "$INTERFACE" = "wan" ] || exit 0
 
-(sleep 10 && /etc/init.d/sb start) &
+(sleep 15 && /etc/init.d/sb start) &
