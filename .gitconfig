@@ -1,0 +1,37 @@
+[init]
+	defaultBranch = main
+
+[core]
+	quotepath = false
+
+[diff]
+	algorithm = histogram
+	colorMoved = default
+
+[merge]
+	conflictStyle = zdiff3
+
+[pull]
+	rebase = true
+
+[rebase]
+	autoStash = true
+
+[push]
+	autoSetupRemote = true
+
+[fetch]
+	prune = true
+
+[branch]
+	sort = -committerdate
+
+[tag]
+	sort = -version:refname
+
+[alias]
+	st = status -sb
+	lg = log --graph --abbrev-commit --pretty=tformat:'%C(yellow)%h%C(reset)%C(auto)%d%C(reset) %s %C(green)(%cr)%C(reset) %C(blue)<%an>%C(reset)'
+	amend = commit --amend --no-edit
+	pushf = push --force-with-lease
+	undo = reset --soft HEAD~1

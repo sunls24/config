@@ -1,6 +1,5 @@
-## /etc/hotplug.d/iface/99-ddns
-
 #!/bin/sh
+# /etc/hotplug.d/iface/99-ddns
 
 [ "$ACTION" = "ifup" ] || exit 0
 [ "$INTERFACE" = "wan" ] || exit 0

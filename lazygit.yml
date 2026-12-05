@@ -1,0 +1,18 @@
+gui:
+  colorScheme: light
+  nerdFontsVersion: "3"
+  timeFormat: "2006-01-02"
+  shortTimeFormat: "15:04"
+  showNumstatInFilesView: true
+  showRandomTip: false
+  showCommandLog: false
+
+git:
+  autoFetch: false
+
+update:
+  method: never
+
+disableStartupPopups: true
+notARepository: quit
+promptToReturnFromSubprocess: false

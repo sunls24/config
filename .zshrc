@@ -1,72 +1,97 @@
+# macOS / Debian 极简 zsh（无框架；不启 MANUAL_REBIND / Instant Prompt）
+# 约束：bindkey -e 前置；compinit 须 touch .zcompdump；顺序 p10k→suggest→highlight
+
 export EDITOR="vim"
 
-### options
-setopt EXTENDEDGLOB     #扩展通配符
-setopt NOCASEGLOB       #通配符不区分大小写
-### options end
+# 1. 键位与行编辑
+bindkey -e
+WORDCHARS=${WORDCHARS/\/}
 
-### history
-HISTFILE=~/.zsh_history
-HISTSIZE=1024
-SAVEHIST=1024
-setopt SHARE_HISTORY
-setopt APPEND_HISTORY
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+bindkey "^[[A" up-line-or-beginning-search
+bindkey "^[[B" down-line-or-beginning-search
+bindkey "^[OA" up-line-or-beginning-search
+bindkey "^[OB" down-line-or-beginning-search
+bindkey "^[[3~" delete-char
+bindkey "^[[H"  beginning-of-line
+bindkey "^[[F"  end-of-line
+[[ -n "${terminfo[kdch1]}" ]] && bindkey "${terminfo[kdch1]}" delete-char
+[[ -n "${terminfo[khome]}" ]] && bindkey "${terminfo[khome]}" beginning-of-line
+[[ -n "${terminfo[kend]}"  ]] && bindkey "${terminfo[kend]}"  end-of-line
 
-setopt HIST_IGNORE_DUPS
-setopt HIST_IGNORE_ALL_DUPS
-setopt HIST_REDUCE_BLANKS
-### history end
-
-setopt AUTO_PUSHD
-setopt PUSHD_IGNORE_DUPS
-
-limit coredumpsize 0
-
-### completion
-zstyle ':completion:*' menu select
-zstyle ':completion:*' matcher-list '' 'm:{a-zA-Z}={A-Za-z}'
-zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
-
-autoload -Uz compinit
-compinit
-### completion end
-
-### sudo
+# 双击 Esc 在行首切换 sudo
 sudo-command-line() {
-[[ -z $BUFFER ]] && zle up-history
-[[ $BUFFER != sudo\ * ]] && BUFFER="sudo $BUFFER"
-zle end-of-line
+  [[ -z $BUFFER ]] && zle up-history
+  if [[ $BUFFER == sudo\ * ]]; then
+    BUFFER="${BUFFER#sudo }"
+  else
+    BUFFER="sudo $BUFFER"
+  fi
+  zle end-of-line
 }
 zle -N sudo-command-line
 bindkey "\e\e" sudo-command-line
-### sudo end
 
-source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
-source /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme
+# 2. PATH 与基础选项
+typeset -U path PATH
+path=("$HOME/.local/bin" $path)
 
-# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
-[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+# SSH 登录自动进入 tmux
+[[ -n "$SSH_TTY" && -z "$TMUX" ]] && (( $+commands[tmux] )) && tmux new -As main && exit
 
-bindkey -e
+setopt AUTO_CD
+setopt AUTO_PUSHD
+setopt PUSHD_IGNORE_DUPS
+setopt EXTENDED_GLOB
+setopt INTERACTIVE_COMMENTS
+setopt NO_BEEP
+setopt NO_FLOW_CONTROL
 
-### alias
+# 3. 历史记录
+HISTFILE=~/.zsh_history
+HISTSIZE=20000
+SAVEHIST=20000
+setopt SHARE_HISTORY
+setopt HIST_IGNORE_ALL_DUPS
+setopt HIST_IGNORE_SPACE
+setopt HIST_REDUCE_BLANKS
+setopt HIST_VERIFY
+
+# 4. 补全
+zmodload zsh/complist
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list '' 'm:{a-zA-Z}={A-Za-z}'
+zstyle ':completion:*' rehash true
+[[ -n "$LS_COLORS" ]] && zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+bindkey -M menuselect '^[[Z' reverse-menu-complete
+
+autoload -Uz compinit
+_zcd=(~/.zcompdump(N.mh-24))
+if (( $#_zcd )); then
+  compinit -C
+else
+  compinit && touch ~/.zcompdump
+fi
+unset _zcd
+
+# 5. 常用别名
 alias cp='cp -i'
 alias mv='mv -i'
-alias rm='rm -i'
-alias ..='cd ..'
-
-# ls
-alias ls='ls -F --color'
+alias rm='rm -I'
 alias ll='ls -lh'
 alias la='ll -A'
-
-# tmux
-alias ta='tmux new -Asmain'
-alias tc='tmux -CC new -Asmain'
-alias td='tmux detach'
-
-# other
 alias grep='grep --color=auto'
-alias dc='docker-compose'
-### alias end
+alias t='tmux new -As main'
+[[ "$OSTYPE" == darwin* ]] && alias ls='ls -GF' || alias ls='ls -F --color=auto'
+(( $+commands[lazygit] )) && alias lg='lazygit'
+(( $+commands[docker] )) && alias dc='docker compose'
+(( $+commands[apt] )) && alias upgrade='sudo apt update && sudo apt upgrade -y && sudo apt autoremove && sudo apt clean'
+
+# 6. 插件加载
+ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=30
+[[ -r ~/.zsh/powerlevel10k/powerlevel10k.zsh-theme ]] && source ~/.zsh/powerlevel10k/powerlevel10k.zsh-theme
+[[ -r ~/.p10k.zsh ]] && source ~/.p10k.zsh
+[[ -r ~/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh ]] && source ~/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh
+[[ -r ~/.zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] && source ~/.zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh

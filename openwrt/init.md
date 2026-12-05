@@ -11,8 +11,7 @@
    - `sing-box`: 程序与配置放 `/root/sb/`，`sb.procd` → `/etc/init.d/sb`（不 `enable`），`sb.hotplug` → `/etc/hotplug.d/iface/99-sb`；重载防火墙后需重启 `sb`
    - `pro` 代理子网（网桥 `br-pro`，对应 `include_interface`）: 加入防火墙 `lan` zone，DHCP 关本地 DNS（`dns_service=0`），下发 DHCP Option `6,198.18.0.2`（让客户端 DNS 走 `sbtun`）
 6. authorized_keys:
-   vim /etc/dropbear/authorized_keys
-   chmod 600 /etc/dropbear/authorized_keys
+   curl -fsSL https://raw.githubusercontent.com/sunls24/config/main/authorized_keys -o /etc/dropbear/authorized_keys && chmod 600 /etc/dropbear/authorized_keys
 7. `/etc/sysupgrade.conf`:
    ```text
    /etc/hotplug.d/iface/99-ddns

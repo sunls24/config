@@ -4,49 +4,17 @@
   },
   "inbounds": [
     {
-      "type": "hysteria2",
-      "listen_port": 6666,
+      "type": "snell",
       "listen": "::",
-      "up_mbps": 500,
-      "down_mbps": 500,
-      "users": [
-        {
-          "password": "!!replace!!"
-        }
-      ],
-      "tls": {
-        "alpn": ["h3"],
-        "enabled": true,
-        "certificate_path": "!!replace!!",
-        "key_path": "!!replace!!"
-      }
-    },
-    {
-      "type": "anytls",
-      "listen_port": 8443,
-      "listen": "::",
-      "users": [
-        {
-          "password": "!!replace!!"
-        }
-      ],
-      "padding_scheme": [!!replace!!],
-      "tls": {
-        "enabled": true,
-        "certificate_path": "!!replace!!",
-        "key_path": "!!replace!!"
-      }
-    }
-  ],
-  "outbounds": [
-    {
-      "type": "direct"
+      "listen_port": 18080,
+      "version": 6,
+      "psk": "!!replace!!"
     }
   ],
   "endpoints": [
     {
-      "tag": "warp",
       "type": "wireguard",
+      "tag": "warp",
       "address": [
         "172.16.0.2/32",
         "!!replace!!"
@@ -54,11 +22,18 @@
       "private_key": "!!replace!!",
       "peers": [
         {
-          "port": 2408,
           "address": "engage.cloudflareclient.com",
+          "port": 2408,
           "public_key": "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=",
-          "allowed_ips": ["0.0.0.0/0", "::/0"],
-          "reserved": [!!replace!!]
+          "allowed_ips": [
+            "0.0.0.0/0",
+            "::/0"
+          ],
+          "reserved": [
+            0,
+            0,
+            0
+          ]
         }
       ]
     }
@@ -66,32 +41,42 @@
   "route": {
     "rules": [
       {
-        "rule_set": ["geosite-reddit", "geosite-instagram", "geosite-openai"],
+        "rule_set": [
+          "geosite-instagram",
+          "geosite-reddit",
+          "geosite-openai",
+          "geosite-apple"
+        ],
+        "action": "resolve",
+        "strategy": "prefer_ipv6"
+      },
+      {
+        "rule_set": [
+          "geosite-instagram",
+          "geosite-reddit",
+          "geosite-openai",
+          "geosite-apple"
+        ],
         "outbound": "warp"
       }
     ],
     "rule_set": [
       {
-        "tag": "geosite-reddit",
+        "tag": [
+          "geosite-reddit",
+          "geosite-instagram",
+          "geosite-openai",
+          "geosite-apple"
+        ],
         "type": "remote",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/sunls2/sing-geosite/rule-set/geosite-reddit.srs",
-        "update_interval": "30d"
-      },
-      {
-        "tag": "geosite-instagram",
-        "type": "remote",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/sunls2/sing-geosite/rule-set/geosite-instagram.srs",
-        "update_interval": "30d"
-      },
-      {
-        "tag": "geosite-openai",
-        "type": "remote",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/sunls2/sing-geosite/rule-set/geosite-openai.srs",
+        "url": "https://raw.githubusercontent.com/sunls2/sing-geosite/rule-set/{tag}.srs",
         "update_interval": "30d"
       }
     ]
-  }
+  },
+  "http_clients": [
+    {
+      "tag": "http_direct"
+    }
+  ]
 }
