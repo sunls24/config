@@ -61,8 +61,32 @@ cf_zones_id() {
 
 fetch_ip() {
 	local version=$1
+	local retry=1
+	local ip
 
-	uclient-fetch -"$version" -q -T "$fetch_timeout" -O - "http://ipv$version.icanhazip.com" 2>/dev/null
+	if [ "$version" = "6" ]; then
+		ip=$(ubus call network.interface.wan6 status 2>>"$log_file" |
+			jsonfilter -e '@["ipv6-address"][@.preferred>0].address' 2>/dev/null |
+			grep -E '^[23]' | head -n 1 || true)
+		if [ -n "$ip" ]; then
+			printf '%s' "$ip"
+			return 0
+		fi
+		return 1
+	fi
+
+	while [ "$retry" -le 5 ]; do
+		if ip=$(uclient-fetch "-$version" -q -T "$fetch_timeout" -O - \
+			"http://ipv$version.icanhazip.com" 2>>"$log_file"); then
+			printf '%s' "$ip"
+			return 0
+		fi
+
+		[ "$retry" -eq 5 ] || sleep 5
+		retry=$((retry + 1))
+	done
+
+	return 1
 }
 
 trim_ip() {
@@ -132,6 +156,7 @@ update_record() {
 rotate_log
 need_cmd uclient-fetch
 need_cmd jsonfilter
+need_cmd ubus
 
 trigger="manual"
 if [ -n "$ACTION" ] || [ -n "$INTERFACE" ]; then

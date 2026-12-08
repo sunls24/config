@@ -4,6 +4,7 @@
   "altScreenMode": "always",
   "artifactReviewPolicy": "always-proceed",
   "notifications": true,
+  "pickerGrouping": "grouped",
   "runningLightSpeed": "off",
   "showFeedbackSurvey": false,
   "showTips": false,
@@ -13,5 +14,10 @@
     "enabled": true
   },
   "toolPermission": "always-proceed",
+  "usageIndicators": [
+    "context",
+    "quota",
+    "reset"
+  ],
   "verbosity": "low"
 }

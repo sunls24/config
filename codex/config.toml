@@ -1,0 +1,41 @@
+model = "gpt-6.2-sol"
+service_tier = "default"
+
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
+check_for_update_on_startup = false
+model_reasoning_summary = "concise"
+model_verbosity = "low"
+
+[history]
+persistence = "none"
+[analytics]
+enabled = false
+[feedback]
+enabled = false
+[features]
+plugins = false
+apps = false
+[skills.bundled]
+enabled = false
+
+[tui]
+status_line = ["model-with-reasoning", "context-used", "git-branch", "project-name", "context-window-size"]
+terminal_title = ["project-name", "thread-title", "used-tokens"]
+show_tooltips = false
+auto_recap = false
+pet = "disabled"
+screen_reader_detection_done = true
+resume_cwd = "session"
+
+[tui.effects]
+welcome = false
+starfield = false
+effort = false
+
+[tui.keymap.composer]
+submit = "tab"
+queue = "enter"
+
+[notice]
+hide_rate_limit_model_nudge = true
