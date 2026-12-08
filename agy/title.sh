@@ -1,10 +1,14 @@
 #!/bin/sh
-jq -r --arg home "${HOME%/}" '
+exec jq -r --arg home "${HOME%/}" '
   ((.workspace.current_dir // .workspace.project_dir // .cwd // "") | sub("/+$"; "")) as $d
   | (if $d == "" then "agy"
      elif $d == $home then "~"
      else ($d | split("/") | last) end) as $p
-  | (.conversation_title // "") as $t
-  | (if $t == "" or $t == $p then $p else "\($p): \($t)" end)
-  | if length > 36 then .[0:35] + "…" else . end
-' 2>/dev/null || printf 'agy\n'
+  | (.context_window.used_percentage? // 0) as $u
+  | (if ($u | type) == "number" and $u > 0 then
+       ((if ($u | round) < 1 then 1 else ($u | round) end | tostring) + "%")
+     else "" end) as $pct
+  | (if $pct == "" then $p else "\($p) \($pct)" end) as $head
+  | ((.conversation_title // "") | gsub("\\s+"; " ") | sub("^ "; "") | sub(" $"; "")) as $t
+  | if $t == "" or $t == $p then $head else "\($head) | \($t)" end
+'

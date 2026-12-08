@@ -64,7 +64,6 @@ zmodload zsh/complist
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list '' 'm:{a-zA-Z}={A-Za-z}'
 zstyle ':completion:*' rehash true
-[[ -n "$LS_COLORS" ]] && zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 bindkey -M menuselect '^[[Z' reverse-menu-complete
 
 autoload -Uz compinit
@@ -85,9 +84,14 @@ alias la='ll -A'
 alias grep='grep --color=auto'
 alias t='tmux new -As main'
 [[ "$OSTYPE" == darwin* ]] && alias ls='ls -GF' || alias ls='ls -F --color=auto'
-(( $+commands[lazygit] )) && alias lg='lazygit'
-(( $+commands[docker] )) && alias dc='docker compose'
-(( $+commands[apt] )) && alias upgrade='sudo apt update && sudo apt upgrade -y && sudo apt autoremove && sudo apt clean'
+alias lg='lazygit'
+alias dc='docker compose'
+if (( $+commands[brew] )); then
+  alias upgrade='brew update && brew upgrade && brew upgrade --cask --greedy'
+  alias cleanup='brew cleanup --prune=all -s'
+elif (( $+commands[apt] )); then
+  alias upgrade='sudo apt update && sudo apt upgrade -y && sudo apt autoremove && sudo apt clean'
+fi
 
 # 6. 插件加载
 ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=30
