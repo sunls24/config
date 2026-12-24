@@ -5,35 +5,58 @@ setopt NULL_GLOB
 root_dir="$HOME/.gemini/antigravity-cli"
 
 known_names=(
-  clean-agy.sh settings.json title.sh installation_id jetski_state.pbtxt last_check.timestamp
-  bin builtin plugin_data updater cache
+  clean-agy.sh settings.json installation_id last_check.timestamp
+  jetski_state.pbtxt antigravity_state.pbtxt antigravity-oauth-token
+  bin builtin plugin_data updater cache themes skills
 )
 
 known_cache_names=(
-  default_project_id.txt marketplaces nux_state.json onboarding.json
+  default_project_id.txt marketplaces nux_state.json onboarding.json projects.json
 )
 
 check_running() {
-  local -a pids
-  pids=(${(f)"$(pgrep -a -u "$UID" -x agy 2>/dev/null || true)"})
+  local -a pids pgrep_opts=(-u "$UID" -x agy)
+  [[ "$OSTYPE" == darwin* ]] && pgrep_opts=(-a "${pgrep_opts[@]}")
+  pids=(${(f)"$(pgrep "${pgrep_opts[@]}" 2>/dev/null || true)"})
   if (( ${#pids} )); then
-    print -u2 -- "检测到 agy 正在运行（PID: ${pids[*]}），请先退出所有 agy 后再清理。"
+    print -u2 -- "检测到 agy 正在运行，请先退出所有 agy（如有后台服务请执行 agy server stop / agy remote-control stop）后再清理："
+    ps -o pid=,args= -p "${(j:,:)pids}" >&2 2>/dev/null || print -u2 -- "  PID: ${pids[*]}"
     exit 1
+  fi
+}
+
+report_unknown() {
+  local -a unknown=()
+  local p
+  for p in "$root_dir"/*(D); do
+    if (( ! ${known_names[(Ie)${p:t}]} )); then
+      unknown+=("$p")
+    fi
+  done
+  for p in "$root_dir/cache"/*(D); do
+    if (( ! ${known_cache_names[(Ie)${p:t}]} )); then
+      unknown+=("$p")
+    fi
+  done
+  if (( ${#unknown} )); then
+    print -- "未识别项（已保留）："
+    printf '  %s\n' "${unknown[@]#"$root_dir/"}"
   fi
 }
 
 check_running
 
-candidates=(
-  "$root_dir/conversations" "$root_dir/brain" "$root_dir/annotations" "$root_dir/implicit"
-  "$root_dir"/conversation_summaries.db*
-  "$root_dir/jetbox_summaries_proto.pb" "$root_dir/history.jsonl"
-  "$root_dir/log" "$root_dir/cli.log" "$root_dir/crashes" "$root_dir/presence" "$root_dir/mcp"
-  "$root_dir/cache/conversation_metadata.json" "$root_dir/cache/last_conversations.json"
+clean_paths=(
+  conversations brain annotations implicit
+  agyhub_summaries_proto.pb jetbox_summaries_proto.pb history.jsonl
+  log cli.log crashes presence daemon media_cas mcp
+  cache/conversation_metadata.json cache/last_conversations.json
+  cache/agent_view_working_set.json cache/CHANGELOG.md
 )
 
-targets=()
-for p in "${candidates[@]}"; do
+targets=("$root_dir"/conversation_summaries.db*)
+for rel in "${clean_paths[@]}"; do
+  p="$root_dir/$rel"
   if [[ -e "$p" || -L "$p" ]]; then
     targets+=("$p")
   fi
@@ -41,31 +64,16 @@ done
 
 if (( ! ${#targets} )); then
   print -- "无需清理（$root_dir）"
+  report_unknown
   exit 0
 fi
 
 print -- "待清理（$root_dir）："
 printf '  %s\n' "${targets[@]#"$root_dir/"}"
-read "confirm?清理？[y/N] "
-[[ "$confirm" == [yY] ]] || { print -- "已取消"; exit 0; }
+read -r "confirm?清理？[y/N] " && [[ "$confirm" == [yY] ]] || { print -- "已取消"; exit 0; }
 
 check_running
 /bin/rm -rf -- "${targets[@]}"
 
-unknown=()
-for p in "$root_dir"/*(D); do
-  if (( ! ${known_names[(Ie)${p:t}]} )); then
-    unknown+=("$p")
-  fi
-done
-for p in "$root_dir/cache"/*(D); do
-  if (( ! ${known_cache_names[(Ie)${p:t}]} )); then
-    unknown+=("$p")
-  fi
-done
-
 print -- "清理完成。"
-if (( ${#unknown} )); then
-  print -- "未识别项（已保留）："
-  printf '  %s\n' "${unknown[@]#"$root_dir/"}"
-fi
+report_unknown

@@ -14,7 +14,7 @@ curl -fsSL https://raw.githubusercontent.com/sunls24/config/main/.zshrc -o ~/.zs
 
 ## .tmux.conf
 
-`tmux 3.8+` 极简零插件配置（Flexoki Light，配合 Ghostty / SSH），一键脚本拉取 `tmux-builds` 官方二进制。
+`tmux 3.8+` 极简零插件配置（Flexoki Light，配合 SSH），一键脚本拉取 `tmux-builds` 官方二进制。
 
 ```shell
 # 一键安装 tmux 并拉取配置
@@ -34,7 +34,7 @@ curl -fsSL https://raw.githubusercontent.com/sunls24/config/main/.vimrc -o ~/.vi
 
 ## Ghostty
 
-[`Ghostty`](https://github.com/ghostty-org/ghostty) `1.4+` macOS 极简配置（Flexoki Light），字体使用 [Liga SFMono Nerd Font](https://github.com/shaunsingh/SFMono-Nerd-Font-Ligaturized)；好用，爱用！
+[`Ghostty`](https://github.com/ghostty-org/ghostty) `1.4+` macOS 极简配置（Flexoki Light），字体使用 [Liga SFMono Nerd Font](https://github.com/shaunsingh/SFMono-Nerd-Font-Ligaturized)
 
 ```shell
 curl -fsSL --create-dirs https://raw.githubusercontent.com/sunls24/config/main/ghostty.config -o "$HOME/Library/Application Support/com.mitchellh.ghostty/config.ghostty"
@@ -68,24 +68,33 @@ curl -fsSL https://raw.githubusercontent.com/sunls24/config/main/.trzsz.conf -o 
 (( $+commands[trzsz] )) && alias ssh='trzsz --dragfile ssh'
 ```
 
+## Agents
+
+跨工具共享的全局规则与 Skills（`agy` / `codex` 共用 `~/.agents/`）
+
+```shell
+mkdir -p ~/.agents ~/.gemini ~/.codex
+curl -fsSL https://codeload.github.com/sunls24/config/tar.gz/main | tar -xz --strip-components=2 -C ~/.agents config-main/agents
+ln -sfn ../.agents/AGENTS.md ~/.gemini/AGENTS.md
+ln -sfn ../.agents/AGENTS.md ~/.codex/AGENTS.md
+```
+
 ## Antigravity CLI
 
-[Antigravity CLI](https://antigravity.google/product/antigravity-cli)（`agy`）基础配置、窗口标题脚本与全局 `AGENTS.md`（macOS / Debian）
+[Antigravity CLI](https://antigravity.google/product/antigravity-cli)（`agy`）基础配置与清理脚本（macOS / Debian）
 
 ```shell
 curl -fsSL --create-dirs https://raw.githubusercontent.com/sunls24/config/main/agy/settings.json -o ~/.gemini/antigravity-cli/settings.json && chmod 600 ~/.gemini/antigravity-cli/settings.json
-curl -fsSL --create-dirs https://raw.githubusercontent.com/sunls24/config/main/agy/title.sh -o ~/.gemini/antigravity-cli/title.sh && chmod +x ~/.gemini/antigravity-cli/title.sh
-curl -fsSL --create-dirs https://raw.githubusercontent.com/sunls24/config/main/agy/AGENTS.md -o ~/.gemini/AGENTS.md
+curl -fsSL --create-dirs https://raw.githubusercontent.com/sunls24/config/main/agy/clean-agy.sh -o ~/.gemini/antigravity-cli/clean-agy.sh && chmod +x ~/.gemini/antigravity-cli/clean-agy.sh
 ```
 
-SSH + `tmux` 下启用 Mode 2026 帧同步（按需加入 `~/.zshrc`，配合 Ghostty `ssh-terminfo`）：
+## Codex
 
-```zsh
-agy() {
-  local term=$TERM
-  [[ -n $TMUX && $TERM == tmux* ]] && infocmp xterm-ghostty &>/dev/null && term=xterm-ghostty
-  TERM=$term command agy "$@"
-}
+[Codex](https://github.com/openai/codex) 基础配置与清理脚本（macOS / Debian）
+
+```shell
+curl -fsSL --create-dirs https://raw.githubusercontent.com/sunls24/config/main/codex/config.toml -o ~/.codex/config.toml && chmod 600 ~/.codex/config.toml
+curl -fsSL --create-dirs https://raw.githubusercontent.com/sunls24/config/main/codex/clean-codex.sh -o ~/.codex/clean-codex.sh && chmod +x ~/.codex/clean-codex.sh
 ```
 
 ## Vimium
@@ -124,7 +133,7 @@ curl -fsSL https://raw.githubusercontent.com/sunls24/config/main/script/debian-i
 ## OpenWrt & DDNS
 
 - [`openwrt/init.md`](https://github.com/sunls24/config/blob/main/openwrt/init.md)：刷机后初始化清单（`sing-box`、`ddns`、主题与系统配置）
-- [`ddns.sh`](https://github.com/sunls24/config/blob/main/script/ddns/ddns.sh)：OpenWrt 轻量 Cloudflare DDNS 脚本（IPv4 / IPv6）
+- [`ddns.sh`](https://github.com/sunls24/config/blob/main/openwrt/ddns/ddns.sh)：OpenWrt 轻量 Cloudflare DDNS 脚本（IPv4 / IPv6）
 
 ## sing-box 配置示例
 

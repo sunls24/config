@@ -41,6 +41,7 @@ fi
 
 # shellcheck disable=SC1090
 . "./$config_file"
+. /lib/functions/network.sh
 
 need_cmd() {
 	command -v "$1" >/dev/null 2>&1 || {
@@ -65,8 +66,10 @@ fetch_ip() {
 	local ip
 
 	if [ "$version" = "6" ]; then
-		ip=$(ubus call network.interface.wan6 status 2>>"$log_file" |
-			jsonfilter -e '@["ipv6-address"][@.preferred>0].address' 2>/dev/null |
+		network_find_wan6 wan6 || return 1
+		ip=$(ubus call "network.interface.$wan6" status 2>>"$log_file" |
+			jsonfilter -e '@["ipv6-address"][@.mask=64 && @.preferred>0].address' \
+				-e '@["ipv6-address"][@.preferred>0].address' 2>/dev/null |
 			grep -E '^[23]' | head -n 1 || true)
 		if [ -n "$ip" ]; then
 			printf '%s' "$ip"
@@ -98,38 +101,32 @@ update_ip() {
 	local ip_file=$2
 	local record_type=$3
 	local record_id=$4
-	local old_ip data update success
+	local data update
 
 	if [ -z "$record_id" ]; then
 		log "$record_type record id is empty. Skipping."
 		return
 	fi
 
-	if [ -f "$ip_file" ]; then
-		old_ip=$(cat "$ip_file")
-		if [ "$ip" = "$old_ip" ]; then
-			log "$record_type IP has not changed."
-			return
-		fi
+	if [ -f "$ip_file" ] && [ "$ip" = "$(cat "$ip_file")" ]; then
+		return
 	fi
 
 	data="{\"type\":\"$record_type\",\"name\":\"$record_name\",\"content\":\"$ip\"}"
-	if ! update=$(uclient-fetch -4 -q -T "$fetch_timeout" -O - \
+	update=$(uclient-fetch -4 -q -T "$fetch_timeout" -O - \
 		--method=PUT \
 		--header="Authorization: Bearer $api_token" \
 		--header="Content-Type: application/json" \
 		--body-data="$data" \
-		"https://api.cloudflare.com/client/v4/zones/$zone_id/dns_records/$record_id" 2>>"$log_file"); then
+		"https://api.cloudflare.com/client/v4/zones/$zone_id/dns_records/$record_id" 2>>"$log_file" || true)
+
+	if [ "$(printf '%s' "$update" | jsonfilter -e '@.success' 2>/dev/null)" != "true" ]; then
+		log "Failed to update $record_type record to: $ip"
 		return 1
 	fi
 
-	success=$(printf '%s' "$update" | jsonfilter -e '@.success' 2>/dev/null || true)
-	if [ "$success" != "true" ]; then
-		return 1
-	else
-		printf '%s\n' "$ip" >"$ip_file"
-		log "$record_type IP changed to: $ip"
-	fi
+	printf '%s\n' "$ip" >"$ip_file"
+	log "$record_type IP changed to: $ip"
 }
 
 update_record() {
@@ -157,13 +154,6 @@ rotate_log
 need_cmd uclient-fetch
 need_cmd jsonfilter
 need_cmd ubus
-
-trigger="manual"
-if [ -n "$ACTION" ] || [ -n "$INTERFACE" ]; then
-	trigger="${ACTION:-unknown}/${INTERFACE:-unknown}"
-fi
-
-log "Start. trigger=$trigger"
 
 if [ -f "$id_file" ] && [ "$(wc -l <"$id_file")" -ge 3 ]; then
 	{
@@ -194,5 +184,4 @@ fi
 status=0
 update_record 4 "$ip4_file" "A" "$record_v4" || status=1
 update_record 6 "$ip6_file" "AAAA" "$record_v6" || status=1
-log "Done. status=$status"
 exit "$status"

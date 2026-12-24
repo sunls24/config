@@ -106,6 +106,7 @@ mkdir -p /etc/ssh/sshd_config.d
   cat <<'EOF'
 MaxAuthTries 4
 LoginGraceTime 30
+PasswordAuthentication no
 X11Forwarding no
 PrintMotd no
 PrintLastLog no
