@@ -93,6 +93,8 @@ elif (( $+commands[apt] )); then
   alias upgrade='sudo apt update && sudo apt upgrade -y && sudo apt autoremove && sudo apt clean'
 fi
 
+[[ -r ~/.zsh/agy.zsh ]] && source ~/.zsh/agy.zsh
+
 # 6. 插件加载
 ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=30
 [[ -r ~/.zsh/powerlevel10k/powerlevel10k.zsh-theme ]] && source ~/.zsh/powerlevel10k/powerlevel10k.zsh-theme

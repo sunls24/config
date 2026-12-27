@@ -14,4 +14,5 @@ sudo pmset -c autopoweroff 0
 sudo pmset -c standby 0
 
 # Battery Power
+sudo pmset -b sleep 30
 sudo pmset -b displaysleep 5

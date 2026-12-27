@@ -37,6 +37,14 @@
         "server": "dns_local"
       },
       {
+        "domain_suffix": [
+          "lan",
+          "168.192.in-addr.arpa",
+          "d.f.ip6.arpa"
+        ],
+        "server": "dns_local"
+      },
+      {
         "clash_mode": "Direct",
         "server": "dns_direct"
       },
@@ -49,11 +57,16 @@
         "action": "reject"
       },
       {
-        "rule_set": [
-          "direct",
-          "cn"
-        ],
+        "rule_set": "cn",
         "server": "dns_direct"
+      },
+      {
+        "query_type": [
+          "HTTPS",
+          "SVCB"
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
       },
       {
         "rule_set": "proxy",
@@ -65,28 +78,24 @@
       }
     ],
     "reverse_mapping": true,
-    "strategy": "prefer_ipv4",
+    "strategy": "ipv4_only",
     "final": "dns_proxy",
-    "optimistic": {
-      "enabled": true,
-      "timeout": "1h"
-    }
+    "optimistic": true
   },
   "inbounds": [
     {
       "type": "tun",
       "auto_route": true,
-      "address": [
-        "198.18.0.1/30",
-        "fdfe:dcba:9876::1/126"
-      ],
+      "address": "198.18.0.5/30",
       "route_exclude_address": [
         "10.0.0.0/8",
+        "100.64.0.0/10",
+        "127.0.0.0/8",
+        "169.254.0.0/16",
         "172.16.0.0/12",
         "192.168.0.0/16",
         "224.0.0.0/4",
-        "fc00::/7",
-        "ff00::/8"
+        "240.0.0.0/4"
       ],
       "route_exclude_address_set": "cnip"
     }
@@ -129,6 +138,10 @@
       },
       {
         "network": "icmp",
+        "action": "resolve"
+      },
+      {
+        "network": "icmp",
         "outbound": "direct"
       },
       {
@@ -149,7 +162,6 @@
       },
       {
         "rule_set": [
-          "direct",
           "cnip",
           "cn"
         ],
@@ -187,31 +199,19 @@
         ],
         "url": "https://github.com/DustinWin/ruleset_geodata/releases/download/sing-box-ruleset/{tag}.srs",
         "update_interval": "7d"
-      },
-      {
-        "tag": "direct",
-        "type": "remote",
-        "url": "https://sunls.de/x/direct.json",
-        "update_interval": "30d",
-        "http_client": "http_direct"
       }
     ]
   },
   "experimental": {
     "cache_file": {
       "enabled": true,
-      "store_dns": false,
       "store_fakeip": true
-    },
-    "clash_api": {}
+    }
   },
   "http_clients": [
     {
       "tag": "http_proxy",
       "detour": "PROXY"
-    },
-    {
-      "tag": "http_direct"
     }
   ]
 }

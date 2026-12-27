@@ -65,6 +65,8 @@ clean_home() {
       run_as "$prefix" rm -rf \
         "$dir/Library/Caches/pip" "$dir/Library/Caches/uv" \
         "$dir/Library/Caches/go-build" \
+        "$dir/Library/Caches/bun" \
+        "$dir/Library/Caches/Google/Chrome-headless" \
         "$dir/Library/Caches/pnpm" "$dir/Library/Caches/Yarn" \
         "$dir/Library/Developer/Xcode/DerivedData" \
         "$dir/Library/Developer/CoreSimulator/Caches" 2>/dev/null || true

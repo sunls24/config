@@ -3,16 +3,14 @@
   "allowNonWorkspaceAccess": true,
   "altScreenMode": "always",
   "artifactReviewPolicy": "always-proceed",
-  "notifications": true,
+  "historySize": 0,
   "pickerGrouping": "grouped",
   "runningLightSpeed": "off",
   "showFeedbackSurvey": false,
   "showTips": false,
-  "title": {
-    "type": "command",
-    "command": "jq -r '.conversation_title // empty'",
-    "enabled": true
-  },
+  "terminalTitle": [
+    "session"
+  ],
   "toolPermission": "always-proceed",
   "usageIndicators": [
     "context",

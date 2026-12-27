@@ -5,7 +5,7 @@ setopt NULL_GLOB
 root_dir="$HOME/.gemini/antigravity-cli"
 
 known_names=(
-  clean-agy.sh settings.json installation_id last_check.timestamp
+  clean-agy.sh settings.json keybindings.json installation_id last_check.timestamp
   jetski_state.pbtxt antigravity_state.pbtxt antigravity-oauth-token
   bin builtin plugin_data updater cache themes skills
 )

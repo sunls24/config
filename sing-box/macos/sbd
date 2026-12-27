@@ -1,0 +1,191 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+WORKDIR=/opt/sb
+LABEL="com.sunls.sing-box"
+PLIST="/Library/LaunchDaemons/${LABEL}.plist"
+REPO="sunls24/sing-box-small"
+TUN_ADDR="198.18.0.5"
+DNS_ADDR="198.18.0.6"
+DNS_KEY="State:/Network/Service/sing-box/DNS"
+SB_PID=""
+
+usage() {
+  cat <<EOF
+Usage: sbd <command>
+  start    启动服务
+  stop     停止服务（自动还原 DNS）
+  restart  重启服务
+  status   查看运行状态
+  log      查看实时日志
+  check    校验配置
+  up [ver] 升级 sing-box 并重启
+EOF
+}
+
+need_root() {
+  [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+}
+
+is_loaded() {
+  launchctl print "system/${LABEL}" >/dev/null 2>&1
+}
+
+cmd_check() {
+  "$WORKDIR/sing-box" check -c "$WORKDIR/config.json"
+}
+
+set_dns() {
+  /usr/sbin/scutil >/dev/null <<EOF
+d.init
+d.add ServerAddresses * $DNS_ADDR
+d.add SupplementalMatchDomains * ""
+set $DNS_KEY
+quit
+EOF
+  /usr/bin/dscacheutil -flushcache 2>/dev/null || true
+}
+
+clear_dns() {
+  /usr/sbin/scutil >/dev/null <<EOF || true
+remove $DNS_KEY
+quit
+EOF
+  /usr/bin/dscacheutil -flushcache 2>/dev/null || true
+}
+
+cleanup() {
+  trap '' INT TERM
+  trap - EXIT
+  clear_dns
+  [ -n "$SB_PID" ] && kill -TERM "$SB_PID" 2>/dev/null && wait "$SB_PID" 2>/dev/null || true
+}
+
+cmd_run() {
+  exec >"$WORKDIR/sing-box.log" 2>&1
+
+  trap cleanup EXIT
+  trap 'exit 143' TERM
+  trap 'exit 130' INT
+
+  clear_dns
+
+  # Wait briefly for default route on boot to avoid startup log floods
+  for _ in {1..30}; do
+    /sbin/route -n get default >/dev/null 2>&1 && break
+    sleep 0.5
+  done
+
+  "$WORKDIR/sing-box" -D "$WORKDIR" -c "$WORKDIR/config.json" run &
+  SB_PID=$!
+
+  while kill -0 "$SB_PID" 2>/dev/null; do
+    if /sbin/ifconfig | /usr/bin/grep -F "inet ${TUN_ADDR} " >/dev/null; then
+      set_dns
+      break
+    fi
+    sleep 0.2
+  done
+
+  wait "$SB_PID"
+}
+
+cmd_up() {
+  case "$(uname -m)" in
+    arm64) ARCH="arm64" ;;
+    x86_64) ARCH="amd64" ;;
+    *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;;
+  esac
+
+  local TAG="${1:-}"
+  if [ -n "$TAG" ]; then
+    TAG="v${TAG#v}"
+  else
+    TAG=$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/${REPO}/releases/latest" | sed 's|.*/||')
+  fi
+  case "$TAG" in
+    v[0-9]*) ;;
+    *) echo "invalid tag: ${TAG}" >&2; exit 1 ;;
+  esac
+
+  TMP=$(mktemp -d)
+  trap 'rm -rf "$TMP" "$WORKDIR/sing-box.tmp"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+
+  PKG="sing-box-${TAG#v}-darwin-${ARCH}"
+  URL="https://github.com/${REPO}/releases/download/${TAG}/${PKG}.tar.gz"
+  echo "downloading ${URL}"
+  curl -fL --progress-bar "$URL" -o "$TMP/sing-box.tar.gz"
+  tar -xzf "$TMP/sing-box.tar.gz" -C "$TMP"
+
+  NEW_BIN="$TMP/${PKG}/sing-box"
+  [ -f "$WORKDIR/config.json" ] && "$NEW_BIN" check -c "$WORKDIR/config.json"
+
+  install -o root -g wheel -m 755 "$NEW_BIN" "$WORKDIR/sing-box.tmp"
+  mv -f "$WORKDIR/sing-box.tmp" "$WORKDIR/sing-box"
+  "$WORKDIR/sing-box" version
+
+  if is_loaded; then
+    launchctl kickstart -k "system/${LABEL}"
+  fi
+}
+
+case "${1:-}" in
+  start|stop|restart|up|_run) need_root "$@" ;;
+esac
+
+case "${1:-}" in
+  start)
+    is_loaded && { echo "already running"; exit 0; }
+    cmd_check
+    launchctl bootstrap system "$PLIST"
+    ;;
+  stop)
+    is_loaded || { echo "not running"; exit 0; }
+    launchctl bootout "system/${LABEL}"
+    for _ in {1..100}; do
+      is_loaded || exit 0
+      sleep 0.2
+    done
+    echo "stop timed out" >&2
+    exit 1
+    ;;
+  restart)
+    cmd_check
+    if is_loaded; then
+      launchctl kickstart -k "system/${LABEL}"
+    else
+      launchctl bootstrap system "$PLIST"
+    fi
+    ;;
+  status)
+    if ! is_loaded; then
+      echo "stopped"
+    elif PID=$(pgrep -f "^${WORKDIR}/sing-box .* run$"); then
+      echo "running (pid ${PID//$'\n'/, })"
+    else
+      echo "not running (loaded)"
+      exit 1
+    fi
+    ;;
+  log)
+    tail -n 50 -F "$WORKDIR/sing-box.log"
+    ;;
+  check)
+    cmd_check
+    ;;
+  up)
+    cmd_up "${2:-}"
+    ;;
+  _run)
+    cmd_run
+    ;;
+  ""|-h|--help)
+    usage
+    ;;
+  *)
+    usage >&2
+    exit 1
+    ;;
+esac

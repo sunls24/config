@@ -81,11 +81,13 @@ ln -sfn ../.agents/AGENTS.md ~/.codex/AGENTS.md
 
 ## Antigravity CLI
 
-[Antigravity CLI](https://antigravity.google/product/antigravity-cli)（`agy`）基础配置与清理脚本（macOS / Debian）
+[Antigravity CLI](https://antigravity.google/product/antigravity-cli)（`agy`）配置与脚本（macOS / Debian）
 
 ```shell
 curl -fsSL --create-dirs https://raw.githubusercontent.com/sunls24/config/main/agy/settings.json -o ~/.gemini/antigravity-cli/settings.json && chmod 600 ~/.gemini/antigravity-cli/settings.json
+curl -fsSL --create-dirs https://raw.githubusercontent.com/sunls24/config/main/agy/keybindings.json -o ~/.gemini/antigravity-cli/keybindings.json && chmod 600 ~/.gemini/antigravity-cli/keybindings.json
 curl -fsSL --create-dirs https://raw.githubusercontent.com/sunls24/config/main/agy/clean-agy.sh -o ~/.gemini/antigravity-cli/clean-agy.sh && chmod +x ~/.gemini/antigravity-cli/clean-agy.sh
+curl -fsSL --create-dirs https://raw.githubusercontent.com/sunls24/config/main/agy/agy.zsh -o ~/.zsh/agy.zsh
 ```
 
 ## Codex
@@ -135,11 +137,12 @@ curl -fsSL https://raw.githubusercontent.com/sunls24/config/main/script/debian-i
 - [`openwrt/init.md`](https://github.com/sunls24/config/blob/main/openwrt/init.md)：刷机后初始化清单（`sing-box`、`ddns`、主题与系统配置）
 - [`ddns.sh`](https://github.com/sunls24/config/blob/main/openwrt/ddns/ddns.sh)：OpenWrt 轻量 Cloudflare DDNS 脚本（IPv4 / IPv6）
 
-## sing-box 配置示例
+## sing-box
 
-- [`sing-box.json`](https://github.com/sunls24/config/blob/main/sing-box-config-example/sing-box.json)：仅 IPv4
-- [`sing-box-v6.json`](https://github.com/sunls24/config/blob/main/sing-box-config-example/sing-box-v6.json)：支持 IPv6
-- [`sing-box-server.json`](https://github.com/sunls24/config/blob/main/sing-box-config-example/sing-box-server.json)：服务端配置
+- [`macos/init.md`](https://github.com/sunls24/config/blob/main/sing-box/macos/init.md)：macOS root CLI 部署（`LaunchDaemon` + `scutil` 内存态 DNS）
+- [`sing-box.json`](https://github.com/sunls24/config/blob/main/sing-box/sing-box.json)：客户端示例（仅 IPv4）
+- [`sing-box-v6.json`](https://github.com/sunls24/config/blob/main/sing-box/sing-box-v6.json)：客户端示例（支持 IPv6）
+- [`sing-box-server.json`](https://github.com/sunls24/config/blob/main/sing-box/sing-box-server.json)：服务端示例
 
 ## cleanup
 

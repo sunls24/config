@@ -22,10 +22,10 @@ enabled = false
 metrics_exporter = "none"
 
 [features]
+daemon_auto_start = false
 plugins = false
 apps = false
 pets = false
-pets_creation = false
 tool_suggest = false
 goals = false
 image_generation = false
@@ -51,7 +51,7 @@ starfield = false
 effort = false
 
 [tui.keymap.composer]
-submit = "tab"
+submit = "ctrl-enter"
 queue = "enter"
 
 [notice]
